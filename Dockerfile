@@ -15,6 +15,7 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/server ./server
 COPY --from=build /app/dist ./dist
+COPY start.sh ./start.sh
 USER node
 EXPOSE 3000
 CMD ["node","server/index.js"]
