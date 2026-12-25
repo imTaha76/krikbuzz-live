@@ -6,6 +6,12 @@ ADD app.tar.gz ./
 RUN npm ci && npx prisma generate
 
 RUN npm run build
+FROM build AS verify
+RUN chown -R node:node /app/node_modules/@embedded-postgres
+RUN apt-get update && apt-get install -y --no-install-recommends redis-server libicu72 libxml2 libxslt1.1 libldap-2.5-0 libreadline8 liblz4-1 libzstd1 && rm -rf /var/lib/apt/lists/*
+USER node
+RUN sed 's/\r$//' tests/gate.sh > /tmp/gate && sh /tmp/gate
+
 FROM node:22-bookworm-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
@@ -15,8 +21,11 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/server ./server
 COPY --from=build /app/dist ./dist
+COPY --from=verify /tmp/verification.json ./dist/verification.json
 COPY start.sh ./start.sh
 USER node
 EXPOSE 3000
 CMD ["node","server/index.js"]
+
+
 
