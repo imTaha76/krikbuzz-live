@@ -1,0 +1,77 @@
+# Krikbuzz Live
+
+[Download the complete project](Krikbuzz-Render.zip) with all source directories, tests, CI configuration, screenshots and verification logs. Extract the ZIP before running the commands. Render builds from [app.tar.gz](app.tar.gz) using the root Dockerfile.
+
+[Open Arena](https://krikbuzz-live-dbpw.onrender.com/) · [Verification](Verification.md) · [Scaling](SCALE.md) · [Latest isolated build evidence](https://krikbuzz-live-dbpw.onrender.com/verification.json)
+
+A continuously simulated India vs Australia T20 fixture. Rosters, scoring rules and delivery probabilities are demo inputs. The server computes the scores, player figures, predictions and highlights. There is no official match schedule. Ask about the current fixture, score, target, top scorer or run rate. Unsupported facts are refused.
+
+## Start locally
+
+Use Node 22, npm and Docker Compose. Copy .env.example to .env and replace JWT_SECRET with a fresh random value of at least 32 characters. Keep local credentials private. Leave ADMIN_EMAIL and ADMIN_PASSWORD empty unless creating a separate new admin. An existing account is never promoted by startup. No provider key is required.
+
+```sh
+docker compose --profile scale up --build
+```
+
+Open http://localhost:3000 and http://localhost:3001 for the replica. Compose runs migrations. For a single app omit the scale profile. For native development run the following after setting .env and starting only the databases.
+
+```sh
+docker compose up -d postgres redis
+npm ci
+npm run db:generate
+npm run db:migrate
+npm run build
+npm start
+```
+
+Use HTTPS away from localhost. The Render startup command is /bin/sh start.sh. The source ZIP uses a normal Docker build context. The private deployment repository uses a compressed source context plus a wrapper Dockerfile. The verification stage creates disposable loopback PostgreSQL and Redis services and copies only the test report into the runtime from that stage.
+
+## Verification commands
+
+Use a clean shell without production variables. The local harness creates a disposable database, a fan and a separate test admin. Never point contract tests at a shared deployment. On Windows set CHROMIUM_PATH to the Chrome executable and use PowerShell environment syntax. On Linux use an unprivileged user for local PostgreSQL.
+
+```sh
+npm ci
+npm run db:generate
+npm run build
+npm test
+node tests/recaps.js
+npm audit
+npx playwright install chromium
+BROWSER_TEST=1 npm run test:local
+node tests/local.js --churn
+docker build --no-cache --progress=plain -t krikbuzz-check .
+```
+
+The last command runs tests/gate.sh with real Redis 7 and PostgreSQL 15, two Node processes, the contract suite and the 25 + 25 client benchmark. Inspect /verification.json on a running image. tests/load.js is read-only and accepts BASE_URL plus optional SECOND_URL. Run only against authorized hosts.
+
+## REST and sockets
+
+All routes below start with /api. Send JSON and Authorization Bearer tokens on protected routes.
+
+| Method and path | Contract |
+|---|---|
+| POST auth/signup, auth/login | name, email, password for signup. Email and password for login. Returns token and user. |
+| GET matches, matches/:id, matches/:id/recent | List, snapshot, recent 30 balls and latest two recaps |
+| GET matches/:id/balls?since=N | Ordered balls after a nonnegative integer through the request snapshot |
+| GET or POST matches/:id/predictions | Authenticated history or submit innings, over and bucket 0-5, 6-10 or 11+. Conflict returns 409. |
+| GET matches/:id/leaderboard | Ranked fan totals |
+| GET or POST matches/:id/chat | History or authenticated text. Abuse 422, rate limit 429. |
+| POST matches/:id/ask | question returns answer, source and asOfSeq |
+| POST matches/:id/simulate | Admin only. Advances one delivery. |
+| GET admin/ai | Admin only. Current process AI budget and cooldown |
+| GET health, clock, push/key | Service status, clock sample and public push key |
+| POST or DELETE push/subscribe | Authenticated browser subscription or endpoint removal |
+| POST push/receipt | Short-lived display acknowledgement |
+
+Connect to /ws?matchId=demo&since=N with the last applied sequence. Apply missing balls in order, then watch for ready and live events. Refresh the snapshot after reconnect for non-ball state.
+
+## AI and notifications
+
+Set GEMINI_API_KEY on the server only if using an existing project. GEMINI_MODEL defaults to gemini-3.1-flash-lite. GEMINI_RPM and GEMINI_RPD default to 8 and 100 per process. Adjust downward to the available [project quota](https://aistudio.google.com/docs/rate-limits). These are application limits, never a billing control. Commentary gets a capped share of requests. At most two provider calls run together. Duplicate requests share a pending result. During cooldown work falls back locally without blocking ball publication.
+
+A daily quota signal waits until at least midnight Pacific. Minute or token limits honor retry hints with exponential backoff and jitter. Ambiguous responses remain unknown. Check Render logs for Gemini cooldown and compare the model and project in AI Studio. No automatic paid tier switch. Local word trigrams generate commentary, a classifier and rules screen chat, supported questions use stored facts, and TextRank ranks recap facts. Gemini can phrase validated answers, write commentary, moderate chat and select recap facts. Chat text may be sent to Gemini when enabled.
+
+For push use a stable VAPID key pair and contact subject in server settings. Sign in, enable the bell and allow notifications. For device and offline checks see Verification.md.
+
