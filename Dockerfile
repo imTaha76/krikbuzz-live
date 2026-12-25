@@ -7,8 +7,8 @@ RUN npm ci && npx prisma generate
 
 RUN npm run build
 FROM build AS verify
-RUN chown -R node:node /app/node_modules/@embedded-postgres
-RUN apt-get update && apt-get install -y --no-install-recommends redis-server libicu72 libxml2 libxslt1.1 libldap-2.5-0 libreadline8 liblz4-1 libzstd1 && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /etc/postgresql-common && echo 'create_main_cluster = false' > /etc/postgresql-common/createcluster.conf
+RUN apt-get update && apt-get install -y --no-install-recommends redis-server postgresql-15 && rm -rf /var/lib/apt/lists/*
 USER node
 RUN sed 's/\r$//' tests/gate.sh > /tmp/gate && sh /tmp/gate
 
@@ -26,6 +26,7 @@ COPY start.sh ./start.sh
 USER node
 EXPOSE 3000
 CMD ["node","server/index.js"]
+
 
 
 
