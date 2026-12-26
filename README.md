@@ -8,6 +8,14 @@
 
 [Demo arena](https://krikbuzz-live-dbpw.onrender.com/?demo) runs a continuously simulated India vs Australia T20 fixture. Rosters, scoring rules and delivery probabilities are demo inputs. The server computes the scores, player figures, predictions and highlights. There is no official match schedule. Ask about the current fixture, score, target, top scorer or run rate. Unsupported facts are refused.
 
+## Fan features
+
+- Disconnect briefly while the Arena is open, then reconnect. What did I miss? counts runs including extras, wickets, fours and sixes separately for each innings. A server-selected AI commentary line highlights a recovered delivery. Gemini can rank candidates but can only return an index. Without provider capacity a wicket or the highest-scoring delivery takes priority. All missed balls replay. The card keeps the most recent 100.
+- The win estimate compares 1,200 reproducible simulations of the remainder of play. It uses the same distribution as the demo engine and an independent random stream seeded by sequence. A draw is shown separately. Estimates apply only to the demo and can round to zero. Expand the estimate for details and Fall of wickets for each stand.
+- Partnership runs include extras and balls count legal deliveries. The connected count measures open tabs on the serving process, including repeat connections by one person.
+- My predictions shows exact-hit accuracy and consecutive exact picks among settled entries in the latest 20 picks. Adjacent buckets still earn three points.
+- Open Diagnostics from the footer to demonstrate replay without interrupting the simulator. The real fixtures page is read-only. Wicket and boundary celebrations are confined to live play and respect reduced motion.
+
 ## Start locally
 
 Use Node 22, npm and Docker Compose. Copy .env.example to .env and replace JWT_SECRET with a fresh random value of at least 32 characters. Keep local credentials private. Leave ADMIN_EMAIL and ADMIN_PASSWORD empty unless creating a separate new admin. An existing account is never promoted by startup. No provider key is required.
@@ -63,7 +71,8 @@ All routes below start with /api. Send JSON and Authorization Bearer tokens on p
 | POST matches/:id/ask | question returns answer, source and asOfSeq |
 | POST matches/:id/simulate | Admin only. Advances one delivery. |
 | GET admin/ai | Admin only. Current process AI budget and cooldown |
-| GET diagnostics, matches/demo/trends | Instance metrics and current fixture over totals |
+| GET diagnostics, matches/demo/trends | Instance metrics, forecasts, partnerships, dismissals and over totals |
+| GET matches/demo/recap?since=N&through=M | Highlight from the exclusive lower and inclusive upper sequence bounds, up to 100 deliveries |
 | GET health, clock, push/key | Service status, clock sample and public push key |
 | POST or DELETE push/subscribe | Authenticated browser subscription or endpoint removal |
 | POST push/receipt | Short-lived display acknowledgement |
@@ -77,5 +86,6 @@ Set GEMINI_API_KEY on the server only if using an existing project. GEMINI_MODEL
 A daily quota signal waits until at least midnight Pacific. Minute or token limits honor retry hints with exponential backoff and jitter. Ambiguous responses remain unknown. Check Render logs for Gemini cooldown and compare the model and project in AI Studio. No automatic paid tier switch. Local word trigrams generate commentary, a classifier and rules screen chat, supported questions use stored facts, and TextRank ranks recap facts. Gemini can phrase validated answers, write commentary, moderate chat and select recap facts. Chat text may be sent to Gemini when enabled.
 
 For push use a stable VAPID key pair and contact subject in server settings. Sign in, enable the bell and allow notifications. For device and offline checks see Verification.md.
+
 
 
