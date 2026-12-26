@@ -1,10 +1,12 @@
 # Krikbuzz Live
 
-[Download the complete project](Krikbuzz-Render.zip) with all source directories, tests, CI configuration, screenshots and verification logs. Extract the ZIP before running the commands. Render builds from [app.tar.gz](app.tar.gz) using the root Dockerfile.
+[Download the complete project](Krikbuzz-Render.zip) with source, tests and verification evidence. Extract it before running the commands. Render builds from [app.tar.gz](app.tar.gz).
 
 [Open Arena](https://krikbuzz-live-dbpw.onrender.com/) · [Verification](Verification.md) · [Scaling](SCALE.md) · [Latest isolated build evidence](https://krikbuzz-live-dbpw.onrender.com/verification.json)
 
-A continuously simulated India vs Australia T20 fixture. Rosters, scoring rules and delivery probabilities are demo inputs. The server computes the scores, player figures, predictions and highlights. There is no official match schedule. Ask about the current fixture, score, target, top scorer or run rate. Unsupported facts are refused.
+The homepage displays real cricket fixtures, scores and match status from the public [ESPN scoreboard](https://www.espn.com/cricket/scores). GET /api/live shares a 20-second server cache. Visible tabs check every 25 seconds. Feed availability, coverage and latency depend on ESPN. This is an unofficial integration with no delivery guarantee. For a production launch confirm redistribution rights and arrange a supported feed. Set LIVE_CHECK=1 alongside BROWSER_TEST=1 for the optional online browser test.
+
+[Demo arena](https://krikbuzz-live-dbpw.onrender.com/?demo) runs a continuously simulated India vs Australia T20 fixture. Rosters, scoring rules and delivery probabilities are demo inputs. The server computes the scores, player figures, predictions and highlights. There is no official match schedule. Ask about the current fixture, score, target, top scorer or run rate. Unsupported facts are refused.
 
 ## Start locally
 
@@ -74,4 +76,5 @@ Set GEMINI_API_KEY on the server only if using an existing project. GEMINI_MODEL
 A daily quota signal waits until at least midnight Pacific. Minute or token limits honor retry hints with exponential backoff and jitter. Ambiguous responses remain unknown. Check Render logs for Gemini cooldown and compare the model and project in AI Studio. No automatic paid tier switch. Local word trigrams generate commentary, a classifier and rules screen chat, supported questions use stored facts, and TextRank ranks recap facts. Gemini can phrase validated answers, write commentary, moderate chat and select recap facts. Chat text may be sent to Gemini when enabled.
 
 For push use a stable VAPID key pair and contact subject in server settings. Sign in, enable the bell and allow notifications. For device and offline checks see Verification.md.
+
 
