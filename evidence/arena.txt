@@ -1,0 +1,21 @@
+# Prediction race: 1 created, 11 conflicts
+# Leaderboard matched persisted points 10
+# Diagnostics and trend totals verified
+# Subtest: required API, access control, realtime, predictions, chat, grounded ask
+ok 1 - required API, access control, realtime, predictions, chat, grounded ask
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2727.9593
+BENCHMARK {"split":[50],"clients":50,"liveDeliveries":150,"offsetBoundsMs":[-1,1],"worstUpperMs":16,"p95UpperMs":15,"replay":"passed"}
+ESPN fixtures 10
+Diagnostics Recovered 4 missed deliveries in order.
+Fresh startup loading and failed snapshot alert passed
+Browser APIs { push: true, speech: true, notifications: true }
+Prediction history visible
+Offline scorecard tables and speech transcript submission passed.
+Browser smoke: desktop, mobile, signup, prediction, ask, chat, cached offline reload passed.

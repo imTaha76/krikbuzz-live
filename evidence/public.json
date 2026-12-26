@@ -1,0 +1,160 @@
+{
+  "time": "2026-12-25T12:54:41.691Z",
+  "n": 30,
+  "avgBallBytes": 3241,
+  "sources": [
+    [
+      33300,
+      "trigram"
+    ],
+    [
+      33301,
+      "trigram"
+    ],
+    [
+      33302,
+      "trigram"
+    ],
+    [
+      33303,
+      "trigram"
+    ],
+    [
+      33304,
+      "trigram"
+    ],
+    [
+      33305,
+      "trigram"
+    ],
+    [
+      33306,
+      "trigram"
+    ],
+    [
+      33307,
+      "trigram"
+    ],
+    [
+      33308,
+      "trigram"
+    ],
+    [
+      33309,
+      "trigram"
+    ],
+    [
+      33310,
+      "trigram"
+    ],
+    [
+      33311,
+      "trigram"
+    ],
+    [
+      33312,
+      "trigram"
+    ],
+    [
+      33313,
+      "trigram"
+    ],
+    [
+      33314,
+      "trigram"
+    ],
+    [
+      33315,
+      "trigram"
+    ],
+    [
+      33316,
+      "trigram"
+    ],
+    [
+      33317,
+      "trigram"
+    ],
+    [
+      33318,
+      "trigram"
+    ],
+    [
+      33319,
+      "gemini"
+    ],
+    [
+      33320,
+      "trigram"
+    ],
+    [
+      33321,
+      "trigram"
+    ],
+    [
+      33322,
+      "trigram"
+    ],
+    [
+      33323,
+      "trigram"
+    ],
+    [
+      33324,
+      "trigram"
+    ],
+    [
+      33325,
+      "trigram"
+    ],
+    [
+      33326,
+      "trigram"
+    ],
+    [
+      33327,
+      "trigram"
+    ],
+    [
+      33328,
+      "trigram"
+    ],
+    [
+      33329,
+      null
+    ]
+  ],
+  "example": "M. Siraj to M. Marsh: one run",
+  "summaries": [
+    {
+      "matchId": "demo",
+      "innings": 273,
+      "highlights": [
+        "IND are 188/4 after 20.0 overs (innings 273).",
+        "V. Kohli (79 runs) is the completed innings top scorer.",
+        "M. Wade led the bowling figures with 2 wickets (ties ranked by fewer runs conceded)."
+      ],
+      "source": "gemini"
+    },
+    {
+      "matchId": "demo",
+      "innings": 272,
+      "highlights": [
+        "AUS are 193/7 after 20.0 overs (innings 272). IND won by 10 runs",
+        "S. Smith (52 runs) is the completed innings top scorer.",
+        "A. Patel led the bowling figures with 3 wickets (ties ranked by fewer runs conceded)."
+      ],
+      "source": "gemini"
+    }
+  ],
+  "ask": {
+    "answer": "Currently V. Kohli (79 runs) is the current fixture top scorer.",
+    "source": "gemini",
+    "asOfSeq": 33329
+  },
+  "refusal": {
+    "answer": "I can only answer using the stored simulated match data. That information is not available.",
+    "source": "refusal",
+    "asOfSeq": 33330
+  }
+}

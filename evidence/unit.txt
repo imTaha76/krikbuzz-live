@@ -1,0 +1,93 @@
+
+> krikbuzz-live@1.0.0 test
+> node --test tests/unit.test.js
+
+TAP version 13
+# Subtest: legal balls, extras, wickets and run rate remain exact
+ok 1 - legal balls, extras, wickets and run rate remain exact
+  ---
+  duration_ms: 9.1662
+  type: 'test'
+  ...
+# Subtest: predictions lock on first delivery even if wide, score adjacent buckets
+ok 2 - predictions lock on first delivery even if wide, score adjacent buckets
+  ---
+  duration_ms: 3.732
+  type: 'test'
+  ...
+# Subtest: innings end at 20 overs or 10 wickets and chase loops
+ok 3 - innings end at 20 overs or 10 wickets and chase loops
+  ---
+  duration_ms: 16.3064
+  type: 'test'
+  ...
+# Subtest: commentary and answers use structured facts, refuse unsupported questions
+ok 4 - commentary and answers use structured facts, refuse unsupported questions
+  ---
+  duration_ms: 8.8063
+  type: 'test'
+  ...
+# Subtest: match timing uses fixture start and distinguishes next match
+ok 5 - match timing uses fixture start and distinguishes next match
+  ---
+  duration_ms: 2.1314
+  type: 'test'
+  ...
+# Subtest: unsupported questions never get unrelated numbers
+ok 6 - unsupported questions never get unrelated numbers
+  ---
+  duration_ms: 2.6822
+  type: 'test'
+  ...
+# Subtest: generated commentary covers every delivery type and binds facts
+ok 7 - generated commentary covers every delivery type and binds facts
+  ---
+  duration_ms: 80.5293
+  type: 'test'
+  ...
+# Subtest: local classifier catches abusive phrasing beyond exact blacklist
+ok 8 - local classifier catches abusive phrasing beyond exact blacklist
+  ---
+  duration_ms: 3.0903
+  type: 'test'
+  ...
+# Subtest: quota classification respects daily reset, per-minute retry and unlabeled errors
+ok 9 - quota classification respects daily reset, per-minute retry and unlabeled errors
+  ---
+  duration_ms: 1.9004
+  type: 'test'
+  ...
+# Subtest: reject unsupported model content and altered figures
+ok 10 - reject unsupported model content and altered figures
+  ---
+  duration_ms: 2.8525
+  type: 'test'
+  ...
+# Gemini cooldown {"status":429,"kind":"rate","task":"interactive","retryAt":"2026-12-26T08:56:48.677Z"}
+# Subtest: provider dispatch and safe fallback with controlled HTTP responses
+ok 11 - provider dispatch and safe fallback with controlled HTTP responses
+  ---
+  duration_ms: 49.8486
+  type: 'test'
+  ...
+# Subtest: moderation fallback rejects coordinated harassment and accepts cricket discussion
+ok 12 - moderation fallback rejects coordinated harassment and accepts cricket discussion
+  ---
+  duration_ms: 0.8222
+  type: 'test'
+  ...
+# Subtest: real scoreboard rejects malformed upstream and accepts an empty schedule
+ok 13 - real scoreboard rejects malformed upstream and accepts an empty schedule
+  ---
+  duration_ms: 17.4041
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 422.3914

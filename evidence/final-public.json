@@ -1,0 +1,160 @@
+{
+  "time": "2026-12-25T13:00:00.050Z",
+  "n": 30,
+  "avgBallBytes": 2084,
+  "sources": [
+    [
+      33427,
+      "trigram"
+    ],
+    [
+      33428,
+      "gemini"
+    ],
+    [
+      33429,
+      "trigram"
+    ],
+    [
+      33430,
+      "trigram"
+    ],
+    [
+      33431,
+      "trigram"
+    ],
+    [
+      33432,
+      "trigram"
+    ],
+    [
+      33433,
+      "gemini"
+    ],
+    [
+      33434,
+      "trigram"
+    ],
+    [
+      33435,
+      "trigram"
+    ],
+    [
+      33436,
+      "trigram"
+    ],
+    [
+      33437,
+      "trigram"
+    ],
+    [
+      33438,
+      "gemini"
+    ],
+    [
+      33439,
+      "trigram"
+    ],
+    [
+      33440,
+      "gemini"
+    ],
+    [
+      33441,
+      "trigram"
+    ],
+    [
+      33442,
+      "trigram"
+    ],
+    [
+      33443,
+      "trigram"
+    ],
+    [
+      33444,
+      "trigram"
+    ],
+    [
+      33445,
+      "gemini"
+    ],
+    [
+      33446,
+      "trigram"
+    ],
+    [
+      33447,
+      "trigram"
+    ],
+    [
+      33448,
+      "trigram"
+    ],
+    [
+      33449,
+      "trigram"
+    ],
+    [
+      33450,
+      "gemini"
+    ],
+    [
+      33451,
+      "trigram"
+    ],
+    [
+      33452,
+      "trigram"
+    ],
+    [
+      33453,
+      "trigram"
+    ],
+    [
+      33454,
+      "trigram"
+    ],
+    [
+      33455,
+      "gemini"
+    ],
+    [
+      33456,
+      null
+    ]
+  ],
+  "example": "M. Wade to S. Gill: 4 runs",
+  "summaries": [
+    {
+      "matchId": "demo",
+      "innings": 274,
+      "highlights": [
+        "AUS are 173/4 after 20.0 overs (innings 274). IND won by 15 runs",
+        "M. Marsh (75 runs) is the completed innings top scorer.",
+        "A. Patel led the bowling figures with 2 wickets (ties ranked by fewer runs conceded)."
+      ],
+      "source": "textrank"
+    },
+    {
+      "matchId": "demo",
+      "innings": 273,
+      "highlights": [
+        "IND are 188/4 after 20.0 overs (innings 273).",
+        "V. Kohli (79 runs) is the completed innings top scorer.",
+        "M. Wade led the bowling figures with 2 wickets (ties ranked by fewer runs conceded)."
+      ],
+      "source": "gemini"
+    }
+  ],
+  "ask": {
+    "answer": "Currently S. Gill (68 runs) is the current fixture top scorer.",
+    "source": "gemini",
+    "asOfSeq": 33456
+  },
+  "refusal": {
+    "answer": "I can only answer using the stored simulated match data. That information is not available.",
+    "source": "refusal",
+    "asOfSeq": 33457
+  }
+}

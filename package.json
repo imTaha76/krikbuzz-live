@@ -1,0 +1,53 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k \"node --watch server/index.js\" \"vite --host 0.0.0.0\"",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/index.js",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "test": "node --test tests/unit.test.js",
+    "test:contract": "node --test tests/contract.test.js",
+    "test:load": "node tests/load.js",
+    "test:local": "node tests/local.js",
+    "demo": "npm run build && node server/local-demo.js",
+    "db:migrate": "prisma migrate deploy",
+    "test:browser": "node tests/browser.js"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.0",
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "redis": "^4.7.0",
+    "ws": "^8.18.3",
+    "zod": "4.6.7",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "lucide-react": "^0.468.0",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.2",
+    "concurrently": "^9.1.2",
+    "prisma": "6.19.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "embedded-postgres": "18.1.0-beta.16",
+    "playwright": "^1.52.0"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6",
+      "deepmerge-ts": "8.0.3"
+    }
+  }
+}

@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(uuid())
+  email String @unique
+  name String
+  passwordHash String
+  role String @default("fan")
+  createdAt DateTime @default(now())
+  predictions Prediction[]
+  chats Chat[]
+  subscriptions Subscription[]
+}
+model Match {
+  id String @id
+  seq Int @default(0)
+  state Json
+  lastDelivery DateTime?
+  balls Ball[]
+  predictions Prediction[]
+  chats Chat[]
+  summaries Summary[]
+}
+model Ball {
+  matchId String
+  seq Int
+  innings Int
+  over Int
+  ball Int
+  runs Int
+  batRuns Int
+  extra String?
+  isLegal Boolean
+  isWicket Boolean
+  batter String
+  bowler String
+  score Json
+  commentary String?
+  commentarySource String?
+  createdAt DateTime @default(now())
+  match Match @relation(fields:[matchId], references:[id])
+  @@id([matchId,seq])
+  @@index([matchId,innings,over])
+  @@index([matchId,commentary,seq])
+}
+model Prediction {
+  id String @id @default(uuid())
+  matchId String
+  userId String
+  innings Int
+  over Int
+  bucket String
+  points Int?
+  createdAt DateTime @default(now())
+  match Match @relation(fields:[matchId], references:[id])
+  user User @relation(fields:[userId], references:[id])
+  @@unique([matchId,userId,innings,over])
+  @@index([matchId,innings,over])
+}
+model Chat {
+  id String @id @default(uuid())
+  matchId String
+  userId String
+  text String
+  createdAt DateTime @default(now())
+  match Match @relation(fields:[matchId],references:[id])
+  user User @relation(fields:[userId],references:[id])
+  @@index([matchId,createdAt])
+}
+model ChatAttempt {
+  id String @id @default(uuid())
+  userId String
+  createdAt DateTime @default(now())
+  @@index([userId,createdAt])
+}
+model Summary {
+  matchId String
+  innings Int
+  highlights Json
+  source String
+  match Match @relation(fields:[matchId], references:[id])
+  @@id([matchId,innings])
+}
+model Subscription {
+  endpoint String @id
+  userId String
+  payload Json
+  user User @relation(fields:[userId],references:[id])
+}

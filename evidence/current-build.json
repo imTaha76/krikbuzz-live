@@ -1,0 +1,38 @@
+{
+  "testedAt": "2026-12-25T12:58:06.1Z",
+  "environment": "isolated build, loopback networking",
+  "redis": "7.0.15",
+  "postgres": "15.20",
+  "roles": [
+    {
+      "port": "3300",
+      "simulator": true,
+      "ai": true
+    },
+    {
+      "port": "3301",
+      "simulator": false,
+      "ai": false
+    }
+  ],
+  "load": {
+    "split": [
+      25,
+      25
+    ],
+    "clients": 50,
+    "liveDeliveries": 150,
+    "offsetBoundsMs": [
+      0,
+      1
+    ],
+    "worstUpperMs": 7,
+    "p95UpperMs": 7,
+    "replay": "passed"
+  },
+  "prediction": "Prediction race: 1 created, 11 conflicts",
+  "leaderboard": "Leaderboard matched persisted points 10",
+  "replica": "Replica received primary chat, commentary and deliveries",
+  "orderedBalls": 124,
+  "summary": "Cross-instance recap persisted"
+}

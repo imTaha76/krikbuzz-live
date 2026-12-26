@@ -1,10 +1,10 @@
 # Krikbuzz Live
 
-[Download the complete project](Krikbuzz-Render.zip) with source, tests and verification evidence. Extract it before running the commands. Render builds from [app.tar.gz](app.tar.gz).
-
 [Open Arena](https://krikbuzz-live-dbpw.onrender.com/) · [Verification](Verification.md) · [Scaling](SCALE.md) · [Latest isolated build evidence](https://krikbuzz-live-dbpw.onrender.com/verification.json)
 
-The homepage displays real cricket fixtures, scores and match status from the public [ESPN scoreboard](https://www.espn.com/cricket/scores). GET /api/live shares a 20-second server cache. Visible tabs check every 25 seconds. Feed availability, coverage and latency depend on ESPN. This is an unofficial integration with no delivery guarantee. For a production launch confirm redistribution rights and arrange a supported feed. Set LIVE_CHECK=1 alongside BROWSER_TEST=1 for the optional online browser test.
+[Live Arena](https://krikbuzz-live-dbpw.onrender.com/) is the homepage for the always-live demo. [Diagnostics](https://krikbuzz-live-dbpw.onrender.com/diagnostics) shows instance metrics and an eight-second replay test. See the [walkthrough and architecture diagram](ARCHITECTURE.md). The countdown is an estimate. Server-side locking decides acceptance.
+
+[Real matches](https://krikbuzz-live-dbpw.onrender.com/matches) displays real cricket fixtures, scores and match status from the public [ESPN scoreboard](https://www.espn.com/cricket/scores). GET /api/live shares a 20-second server cache. Visible tabs check every 25 seconds. Feed availability, coverage and latency depend on ESPN. This is an unofficial integration with no delivery guarantee. For a production launch confirm redistribution rights and arrange a supported feed. Set LIVE_CHECK=1 alongside BROWSER_TEST=1 for the optional online browser test.
 
 [Demo arena](https://krikbuzz-live-dbpw.onrender.com/?demo) runs a continuously simulated India vs Australia T20 fixture. Rosters, scoring rules and delivery probabilities are demo inputs. The server computes the scores, player figures, predictions and highlights. There is no official match schedule. Ask about the current fixture, score, target, top scorer or run rate. Unsupported facts are refused.
 
@@ -27,7 +27,7 @@ npm run build
 npm start
 ```
 
-Use HTTPS away from localhost. The Render startup command is /bin/sh start.sh. The source ZIP uses a normal Docker build context. The private deployment repository uses a compressed source context plus a wrapper Dockerfile. The verification stage creates disposable loopback PostgreSQL and Redis services and copies only the test report into the runtime from that stage.
+Use HTTPS away from localhost. The Render startup command is /bin/sh start.sh. The source ZIP uses a normal Docker build context. Render builds from the source tree. The verification stage creates disposable loopback PostgreSQL and Redis services and copies only the test report into the runtime from that stage.
 
 ## Verification commands
 
@@ -63,6 +63,7 @@ All routes below start with /api. Send JSON and Authorization Bearer tokens on p
 | POST matches/:id/ask | question returns answer, source and asOfSeq |
 | POST matches/:id/simulate | Admin only. Advances one delivery. |
 | GET admin/ai | Admin only. Current process AI budget and cooldown |
+| GET diagnostics, matches/demo/trends | Instance metrics and current fixture over totals |
 | GET health, clock, push/key | Service status, clock sample and public push key |
 | POST or DELETE push/subscribe | Authenticated browser subscription or endpoint removal |
 | POST push/receipt | Short-lived display acknowledgement |

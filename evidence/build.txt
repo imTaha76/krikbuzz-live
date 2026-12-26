@@ -1,0 +1,13 @@
+
+> krikbuzz-live@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 1583 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.61 kB │ gzip:  0.38 kB
+dist/assets/index-DijFdkzJ.css   32.27 kB │ gzip:  8.41 kB
+dist/assets/index-BtkHUt0e.js   269.91 kB │ gzip: 84.02 kB
+✓ built in 6.15s

@@ -1,0 +1,17 @@
+# Prediction race: 1 created, 11 conflicts
+# Leaderboard matched persisted points 3
+# Subtest: required API, access control, realtime, predictions, chat, grounded ask
+ok 1 - required API, access control, realtime, predictions, chat, grounded ask
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2673.3493
+BENCHMARK {"split":[50],"clients":50,"liveDeliveries":150,"offsetBoundsMs":[-4,-2],"worstUpperMs":11,"p95UpperMs":11,"replay":"passed"}
+Fresh startup loading and failed snapshot alert passed
+Browser APIs { push: true, speech: true, notifications: true }
+Offline scorecard tables and speech transcript submission passed.
+Browser smoke: desktop, mobile, signup, prediction, ask, chat, cached offline reload passed.

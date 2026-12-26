@@ -1,0 +1,7 @@
+# pass 1
+BENCHMARK {"split":[50],"clients":50,"liveDeliveries":150,"offsetBoundsMs":[-2,1],"worstUpperMs":19,"p95UpperMs":18,"replay":"passed"}
+ESPN fixtures 10
+Fresh startup loading and failed snapshot alert passed
+Browser APIs { push: true, speech: true, notifications: true }
+Offline scorecard tables and speech transcript submission passed.
+Browser smoke: desktop, mobile, signup, prediction, ask, chat, cached offline reload passed.

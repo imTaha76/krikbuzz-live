@@ -1,0 +1,11 @@
+Memory sample {"connections":25,"heapUsed":21001696,"rss":135901184}
+Memory sample {"connections":50,"heapUsed":21107328,"rss":136417280}
+Memory sample {"connections":75,"heapUsed":21185128,"rss":136355840}
+Memory sample {"connections":100,"heapUsed":21238640,"rss":137150464}
+Memory sample {"connections":125,"heapUsed":21321696,"rss":137265152}
+Memory sample {"connections":150,"heapUsed":21350328,"rss":137789440}
+Memory sample {"connections":175,"heapUsed":21415944,"rss":137904128}
+Memory sample {"connections":200,"heapUsed":21432400,"rss":137609216}
+Memory sample {"connections":225,"heapUsed":21760152,"rss":138076160}
+Memory sample {"connections":250,"heapUsed":21786752,"rss":137515008}
+Memory sample {"connections":275,"heapUsed":21854560,"rss":138219520}
