@@ -1,4 +1,21 @@
-# Krikbuzz Live verification · 26 December 2026
+# Krikbuzz Live · fan experience release
+
+[Live Arena](https://krikbuzz-live-dbpw.onrender.com/) · [Release commit](https://github.com/imTaha76/krikbuzz-live/commit/b3fda1baf38b659595928d5a5a32e4de7b9bab45) · [GitHub CI](https://github.com/imTaha76/krikbuzz-live/actions/runs/51927470484)
+
+| Check | Evidence |
+|---|---|
+| Public delivery | [50 clients and 150 ordered updates](evidence/fan-live.txt) on a warm Render instance. Maximum upper bound 333 ms, p95 332 ms. Ordered replay passed. |
+| Two-instance test | [Build evidence](evidence/fan-redis.json) with 25 sockets per backend, real Redis and shared PostgreSQL. Maximum upper bound 8 ms. This is a separate Linux loopback test. |
+| Replay recap | [Chrome offline test](evidence/fan.txt) recovered three balls and displayed their highlight and rows. In [public diagnostics](https://krikbuzz-live-dbpw.onrender.com/diagnostics) sequences 45399–45402 scored 2, 1, 0, 1. Gemini selected the local line for 45399. All four runs matched the recap. |
+| Forecast and stands | [15 unit tests](evidence/fan-unit.txt) and the local REST contract suite checked sample totals, win, loss, tie, extras and dismissals. Each estimate uses 1,200 continuations under the simulator rules. |
+| Fan features | [Separate local Chrome check](evidence/fan-ui.txt) observed a settled 10-point pick with 100% accuracy and a streak of one, all three live celebrations and a 360 px viewport with no horizontal overflow. [Stand and falls](evidence/outlook.png) · [Mobile](evidence/mobile.png) · [Recap](evidence/recap.png) |
+| Scope | Connected tabs are counted per server. Recap details are capped at 100 balls, while socket replay is independent. Estimates and streaks are scoped to the demo. Real fixtures are read-only. Public hosting is one free instance subject to idle sleep. |
+
+## Earlier release evidence
+
+The sections below describe prior builds and retain their measurements for comparison.
+
+## Krikbuzz Live verification · 26 December 2026
 
 ## Final deployed checks
 
@@ -55,5 +72,6 @@ The earlier generic 429 logs lacked quota identifiers. No new production 429 was
 - Reviewed role checks, validation, password handling, push endpoints, sequence ranges, transactional locking, uniqueness, reconnect handoff and slow peers. Fixed missing-user password timing disparity, tightened input handling, indexed worker queries and paged history and push reads. Full JSON history still scales with requested bytes. See SCALE.md for residual risks.
 - [Latency method](tests/load.js) intersects six clock sample intervals per host before and after the run. For server sample S between client send A and receive B, the client-minus-server offset lies in [A−S,B−S]. Subtract the smallest observed interval lower bound from receive time minus createdAt. Final public offset bounds were 114 to 375 ms. This assumes stable clocks and comparable DB and server time. Measurements end at WebSocket receipt, excluding browser rendering. An [earlier public run](evidence/live-load.txt) reached 508 ms. Both runs stayed under one second.
 - REST coverage follows the supplied requirements and the [route list](README.md). Checks include healthy and missing matches, invalid cursors, authentication, predictions, chat, questions, leaderboard and admin actions. There was no separate machine-readable contract to certify every optional response field. The release gate stops on a failed Linux contract, replica, load or ordering assertion.
+
 
 
