@@ -101,3 +101,18 @@ test('real scoreboard rejects malformed upstream and accepts an empty schedule',
  assert.throws(()=>parseBoard('<html>Unavailable</html>'));
  assert.deepEqual(parseBoard('window.__INITIAL_STATE__ = {"scoreboard":{"leagues":[]}};\n'),[]);
 });
+test('forecast is repeatable, totals 1200 and respects final outcomes without changing state',async()=>{
+ const {forecast}=await import('../server/engine.js');
+ const s=newInnings(),before=structuredClone(s);
+ const f=forecast(s,25);assert.deepEqual(f,forecast(s,25));assert.deepEqual(s,before);
+ assert.equal(f.ind+f.tie+f.aus,1200);
+ const end={...newInnings(2,150),legalBalls:120,ended:true};
+ for(const [runs,key] of [[150,'aus'],[149,'tie'],[148,'ind']])assert.equal(forecast({...end,runs},40)[key],1200);
+});
+test('partnership and falls count extras without consuming a ball',async()=>{
+ const {stands}=await import('../server/engine.js');
+ let s=newInnings(),rows=[];
+ for(const r of [.01,.93,.08,.04,.99]){const b=advance(s,()=>r);rows.push(b.delivery);s=b.state}
+ const t=stands(rows);assert.equal(t.runs,7);assert.equal(t.balls,1);assert.equal(t.falls.length,1);
+ assert.equal(t.falls[0].score,5);assert.equal(t.falls[0].overs,'0.2');assert.equal(t.falls[0].stand,5);
+});

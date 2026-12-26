@@ -22,7 +22,7 @@ try{
  await diag.goto(base+'/diagnostics');
  await diag.getByRole('button',{name:'Test reconnection'}).click();
  await diag.getByText(/Recovered [1-9]\d* missed deliveries/).waitFor({timeout:20000});
- console.log('Diagnostics',await diag.getByRole('status').textContent());
+ console.log('Diagnostics',await diag.getByRole('status').filter({hasText:/missed deliveries/}).textContent());
  await diag.screenshot({path:process.env.DIAG_SCREENSHOT||'/tmp/diagnostics.png',fullPage:true});await diag.close();
  const check=await browser.newPage();
  let release;const blocked=new Promise(resolve=>release=resolve);
@@ -35,6 +35,22 @@ try{
  const page=await context.newPage();let errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base);console.log('Browser APIs',await page.evaluate(()=>({push:!!window.PushManager,speech:!!(window.SpeechRecognition||window.webkitSpeechRecognition),notifications:!!window.Notification})));await page.getByRole('heading',{name:'India vs Australia'}).waitFor();await page.locator('.connection.connected').waitFor();await page.locator('.delivery').first().waitFor();
  await page.locator('.bars b').first().waitFor();
+ await page.getByText('Live simulation',{exact:true}).first().waitFor();
+ await page.getByText(/connected tab/).first().waitFor();
+ await page.getByText(/Win estimate/).first().waitFor();
+ await page.getByText(/Fall of wickets/).first().waitFor();
+ await context.setOffline(true);
+ await page.getByText(/Offline · saved scorecard/).waitFor();
+ await page.waitForTimeout(6500);
+ await context.setOffline(false);
+ await page.getByRole('heading',{name:'What did I miss?'}).waitFor({timeout:16000});
+ await page.locator('.catchup p strong').waitFor({timeout:10000});
+ await page.getByText('View missed deliveries').click();
+ const recovered=await page.locator('.catchup .fall').count();
+ assert.ok(recovered>=2);
+ console.log('Fan network recovery with AI highlight and replay rows',recovered);
+ if(process.env.RECAP_SCREENSHOT)await page.screenshot({path:process.env.RECAP_SCREENSHOT});
+ await page.getByRole('button',{name:'Dismiss recap'}).click();
  await page.locator('.deadline').first().waitFor();
  await page.screenshot({path:process.env.DESKTOP_SCREENSHOT||'/tmp/krikbuzz-desktop.png',fullPage:false});
  const login=page.getByRole('button',{name:'Sign in',exact:true});
@@ -73,6 +89,8 @@ try{
  console.log('Offline scorecard tables and speech transcript submission passed.');
  assert.deepEqual(errors,[]);console.log('Browser smoke: desktop, mobile, signup, prediction, ask, chat, cached offline reload passed.');
 }finally{await browser.close()}
+
+
 
 
 

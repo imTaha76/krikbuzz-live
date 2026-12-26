@@ -74,6 +74,19 @@ test('required API, access control, realtime, predictions, chat, grounded ask',a
  assert.ok(captured.length>0);
  assert.equal(series.overs.reduce((a,d)=>a+d.runs,0),captured.reduce((a,d)=>a+d.runs,0));
  assert.equal(series.overs.reduce((a,d)=>a+d.balls,0),captured.filter(b=>b.isLegal).length);
+ assert.equal(series.chance.ind+series.chance.aus+series.chance.tie,1200);
+ const latest=captured.at(-1).score;
+ assert.equal(series.stand.falls.length,latest.wickets);
+ assert.equal(series.stand.runs+(series.stand.falls.at(-1)?.score||0),latest.runs);
+ assert.ok(series.connections>=0);
+ const from=Math.max(0,series.seq-4);
+ const recapReply=await api('/matches/demo/recap?since='+from+'&through='+series.seq);
+ assert.equal(recapReply.status,200);
+ const {highlight}=recapReply.body;
+ assert.ok(highlight.seq>from&&highlight.seq<=series.seq&&highlight.line);
+ assert.equal((await api('/matches/demo/recap?since=0&through=101')).status,400);
+ assert.equal((await api('/matches/demo/recap?since=2&through=1')).status,400);
+ console.log('Replay highlight range, win estimate and partnerships verified');
  console.log('Diagnostics and trend totals verified');
  if(process.env.SECOND_URL){
   console.log('Replica received primary chat, commentary and deliveries');
@@ -100,5 +113,6 @@ test('required API, access control, realtime, predictions, chat, grounded ask',a
  }
  }finally{conn.ws.close()}
 });
+
 
 
