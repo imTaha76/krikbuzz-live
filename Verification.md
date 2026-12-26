@@ -1,5 +1,15 @@
 # Krikbuzz Live verification · 26 December 2026
 
+## Final deployed checks
+
+[GitHub commit](https://github.com/imTaha76/krikbuzz-live/commit/7b3f2f431323a5efde1d4911423e5ae7eb091b6d) · [Successful Linux CI](https://github.com/imTaha76/krikbuzz-live/actions/runs/51925358628)
+
+- [Public benchmark](evidence/native-live.txt) measured 150 ordered deliveries to 50 clients across three live sequences. Conservative p95 was 339 ms, maximum 382 ms, replay passed. The public diagnostics page independently recovered four missed deliveries after the eight-second pause.
+- [Native Docker gate](evidence/native-redis.json) recorded two processes, one simulator, Redis 7.0.15 and PostgreSQL 15.20. All 150 arrivals across 25 + 25 sockets had upper bounds at or below 9 ms. The duplicate race produced one success and eleven conflicts. The replica received chat, commentary, 124 ordered deliveries, a settled leaderboard entry and a persisted recap.
+- [Production diagnostics](evidence/native-diagnostics.json) showed the running 2.5-second simulator, single public server, zero pending commentary rows at sampling and Gemini allow/block results from fixed private checks. No abusive chat was published.
+- Render runtime logs showed push accepted and service-worker display acknowledgement for wickets 44953 and 44957 on the final deployment. Acknowledgement confirms the browser notification API resolved. Banner visibility depends on OS settings. Speech submission was tested with an injected transcript. Physical microphone recognition and installation on a personal device remain manual.
+- The Real matches page returned ten external fixtures during the check. They remain read-only and independent of the simulation. Render can sleep on the free plan. The benchmark covers a warm instance.
+
 ## Arena release
 
 The [latest local checks](evidence/arena.txt) cover the restored homepage, current fixture chart totals, lock timer, history, real fixtures, mobile navigation, voice transcript, offline reload and diagnostics. Chrome recovered four deliveries during an eight-second pause. A separate 50-client test measured 150 live arrivals with a 16 ms maximum and 15 ms p95 upper bound. All [13 unit tests](evidence/unit.txt) passed. See [diagnostics screenshot](evidence/diagnostics.png), [mobile](evidence/mobile.png), [desktop](evidence/desktop.png) and [walkthrough](ARCHITECTURE.md). The deployed build publishes its own current results at /verification.json. Physical microphone input and OS push presentation require a device. The startup moderation check sends two fixed prompts privately when a provider key is present.
@@ -45,4 +55,5 @@ The earlier generic 429 logs lacked quota identifiers. No new production 429 was
 - Reviewed role checks, validation, password handling, push endpoints, sequence ranges, transactional locking, uniqueness, reconnect handoff and slow peers. Fixed missing-user password timing disparity, tightened input handling, indexed worker queries and paged history and push reads. Full JSON history still scales with requested bytes. See SCALE.md for residual risks.
 - [Latency method](tests/load.js) intersects six clock sample intervals per host before and after the run. For server sample S between client send A and receive B, the client-minus-server offset lies in [A−S,B−S]. Subtract the smallest observed interval lower bound from receive time minus createdAt. Final public offset bounds were 114 to 375 ms. This assumes stable clocks and comparable DB and server time. Measurements end at WebSocket receipt, excluding browser rendering. An [earlier public run](evidence/live-load.txt) reached 508 ms. Both runs stayed under one second.
 - REST coverage follows the supplied requirements and the [route list](README.md). Checks include healthy and missing matches, invalid cursors, authentication, predictions, chat, questions, leaderboard and admin actions. There was no separate machine-readable contract to certify every optional response field. The release gate stops on a failed Linux contract, replica, load or ordering assertion.
+
 
