@@ -1,28 +1,30 @@
-name: Import verified Arena source
-on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/ci.yml']
-permissions:
-  contents: write
+name: Krikbuzz CI
+on: [push, pull_request]
 jobs:
-  expand:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v4
-      - name: Verify and expand the reviewed submission
-        run: |
-          set -eu
-          test ! -e package.json
-          echo 'd5eca094899ab31fa58a8e550a516881064dc7d13e60d7e2b4cddc0fbbcf8f52  Krikbuzz-Render.zip' | sha256sum -c -
-          unzip -oq Krikbuzz-Render.zip -d "$RUNNER_TEMP/arena"
-          cd "$RUNNER_TEMP/arena"
-          cp -R src server tests public prisma evidence *.md *.json *.ts *.yaml Dockerfile start.sh index.html .env.example .gitignore .dockerignore "$GITHUB_WORKSPACE/"
-          cd "$GITHUB_WORKSPACE"
-          git add src server tests public prisma evidence *.md *.json *.ts *.yaml Dockerfile start.sh index.html .env.example .gitignore .dockerignore
-          git rm app.tar.gz Krikbuzz-Render.zip
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Publish native Arena source, migrations, walkthrough, tests and evidence'
-          git push origin HEAD:main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:local
+        env:
+          TEST_REDIS_URL: redis://127.0.0.1:6379
+          BROWSER_TEST: '1'
