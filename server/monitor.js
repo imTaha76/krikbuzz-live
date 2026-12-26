@@ -1,3 +1,4 @@
+import {forecast,stands} from './engine.js';
 import {capacity,aiEnabled} from './provider.js';
 import {moderate,providerVerdict} from './ai.js';
 
@@ -34,14 +35,14 @@ export function monitor(app,db,peers,redisState,interval){
  cached('/api/matches/demo/trends',1200,async()=>{
   const m=await db.match.findUniqueOrThrow({where:{id:'demo'}});
   const first=m.state.fixture*2-1;
-  const rows=await db.ball.findMany({where:{matchId:'demo',innings:{in:[first,first+1]},seq:{lte:m.seq}},select:{runs:true,isLegal:true,innings:true,over:true,isWicket:true},orderBy:{seq:'asc'}});
+  const rows=await db.ball.findMany({where:{matchId:'demo',innings:{in:[first,first+1]},seq:{lte:m.seq}},select:{batter:true,runs:true,isLegal:true,innings:true,over:true,isWicket:true},orderBy:{seq:'asc'}});
   const result=new Map();
   for(const b of rows){
    const key=b.innings+'-'+b.over;
    if(!result.has(key))result.set(key,{innings:b.innings,over:b.over,runs:0,balls:0,wickets:0});
    const t=result.get(key);t.runs+=b.runs;t.balls+=Number(b.isLegal);t.wickets+=Number(b.isWicket);
   }
-  return {fixture:m.state.fixture,seq:m.seq,overs:[...result.values()]};
+  return {chance:forecast(m.state,m.seq),stand:stands(rows.filter(b=>b.innings===m.state.innings)),connections:peers.size,innings:m.state.innings,fixture:m.state.fixture,seq:m.seq,overs:[...result.values()]};
  });
 }
 

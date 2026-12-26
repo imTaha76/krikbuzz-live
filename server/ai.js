@@ -142,3 +142,18 @@ export async function groundedAnswer(question,state,firstBall){
  return validateAnswer(answer,fact)?{answer,source:'gemini'}:{answer:fact,source:'scorecard'};
 }
 
+
+export async function recap(rows){
+ // Score events before asking the model to choose a highlight. Never display its free text.
+ const candidates=rows.map(b=>({seq:b.seq,innings:b.innings,priority:b.isWicket?10:b.batRuns,line:b.commentary||generateLine(b)||commentaryOptions(b)[0],source:b.commentarySource||'local'}))
+ .sort((a,b)=>b.priority-a.priority||b.seq-a.seq).slice(0,8);
+ if(!candidates.length)return null;
+ let pick=0,ranked=false;
+ if(aiEnabled&&candidates.length>1){
+  const reply=await gemini(JSON.stringify(candidates.map((v,index)=>({index,line:v.line}))),
+   'Pick the most significant moment for a fan returning to this simulated cricket match. Prefer wickets or boundaries. Reply with only its zero-based index.','recap');
+  if(reply&&/^[0-7]$/.test(reply)&&candidates[+reply]){pick=+reply;ranked=true}
+ }
+ const {seq,innings,line,source}=candidates[pick];
+ return {seq,innings,line,source,ranked};
+}

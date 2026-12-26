@@ -14,8 +14,7 @@ export function advance(state, random=Math.random){
  let s=structuredClone(state);
  if(s.ended) s=newInnings(s.innings+1,s.innings%2?s.runs+1:null,s.innings%2?{team:s.batting,runs:s.runs,wickets:s.wickets,overs:s.overs,batters:s.batters,bowlers:s.bowlers}:null);
  const inning=s.innings, over=Math.floor(s.legalBalls/6)+1, ball=s.legalBalls%6+1;
- const roll=random(), extra=roll<.035?'wide':roll<.055?'no-ball':null, isLegal=!extra,isWicket=isLegal&&roll<.105;
- const batRuns=isWicket||extra?0:roll<.32?0:roll<.64?1:roll<.78?2:roll<.81?3:roll<.95?4:6;
+ const {extra,isLegal,isWicket,batRuns}=draw(random);
  const runs=batRuns+(extra?1:0), batter=s.batters[s.striker], bowler=s.bowlers[(over-1)%s.bowlers.length];
  s.runs+=runs; s.overRuns+=runs; s.overStarted=true; bowler.runs+=runs;
  if(isLegal){s.legalBalls++;batter.balls++;bowler.legalBalls++;}
@@ -40,3 +39,46 @@ export function predictionWindow(s){
  return {innings:s.innings,over:over+(s.overStarted?1:0)};
 }
 export const ballEvent=b=>({...b,type:'ball'});
+
+function draw(random){
+ const roll=random(), extra=roll<.035?'wide':roll<.055?'no-ball':null, isLegal=!extra,isWicket=isLegal&&roll<.105;
+ const batRuns=isWicket||extra?0:roll<.32?0:roll<.64?1:roll<.78?2:roll<.81?3:roll<.95?4:6;
+ return {extra,isLegal,isWicket,batRuns};
+}
+
+// Independent, repeatable samples. Never advance the live simulator or its RNG.
+export function forecast(s,seq){
+ let seed=(seq^0x45d9f3b)>>>0;
+ const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+ function finish(runs,balls,wickets,target=Infinity){
+  while(balls<120&&wickets<10&&runs<target){
+   const d=draw(random);
+   runs+=d.extra?1:d.batRuns;
+   if(d.isLegal)balls++;
+   if(d.isWicket)wickets++;
+  }
+  return runs;
+ }
+ const trials=1200;
+ let ind=0,tie=0;
+ for(let n=0;n<trials;n++){
+  const first=s.target===null?finish(s.runs,s.legalBalls,s.wickets):s.target-1;
+  const second=s.target===null?finish(0,0,0,first+1):finish(s.runs,s.legalBalls,s.wickets,s.target);
+  if(first===second)tie++;else if(first>second)ind++;
+ }
+ return {ind,tie,aus:trials-tie-ind,trials};
+}
+
+export function stands(rows){
+ let runs=0,balls=0,start=0,at=0;
+ const falls=[];
+ for(const d of rows){
+  runs+=d.runs;
+  if(d.isLegal)balls++;
+  if(d.isWicket){
+   falls.push({name:d.batter,score:runs,overs:overs(balls),stand:runs-start,balls:balls-at});
+   start=runs;at=balls;
+  }
+ }
+ return {runs:runs-start,balls:balls-at,falls};
+}

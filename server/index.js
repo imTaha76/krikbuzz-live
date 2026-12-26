@@ -16,7 +16,7 @@ import webpush from 'web-push';
 import {resolve} from 'node:path';
 import {existsSync} from 'node:fs';
 import {TEAMS,newInnings,advance,predictionWindow,bucketOf,pointsFor,ballEvent} from './engine.js';
-import {commentary,commentaryOptions,moderate,groundedAnswer,inningsSummary,aiEnabled} from './ai.js';
+import {recap,commentary,commentaryOptions,moderate,groundedAnswer,inningsSummary,aiEnabled} from './ai.js';
 
 const db=new PrismaClient(), secret=process.env.JWT_SECRET;
 if(!secret||secret.length<32)throw Error('JWT_SECRET must have at least 32 characters');
@@ -175,6 +175,14 @@ app.post('/api/matches/:id/chat',auth,async(req,res)=>{
  const decision=await moderate(text);if(!decision.allowed)throw fail(decision.source==='unavailable'?503:422,decision.source==='unavailable'?'Moderation temporarily unavailable':'Message blocked by moderation');
  const c=await db.chat.create({data:{matchId:req.params.id,userId:req.user.id,text},include:{user:{select:{name:true}}}});
  const message={...chatShape(c),moderationSource:decision.source};await publish(req.params.id,{type:'chat',message});res.status(201).json({message});
+});
+app.get('/api/matches/demo/recap',rateLimit({windowMs:60000,limit:12}),async(req,res)=>{
+ const {since,through}=parse(z.object({since:z.string().regex(/^\d{1,10}$/),through:z.string().regex(/^\d{1,10}$/)}),req.query);
+ const first=sinceParam(since),last=sinceParam(through);
+ if(first>=last||last-first>100)throw fail(400,'Select one to 100 deliveries');
+ const rows=await db.ball.findMany({where:{matchId:'demo',seq:{gt:first,lte:last}},orderBy:{seq:'asc'},select:{seq:true,innings:true,bowler:true,batter:true,extra:true,batRuns:true,runs:true,isWicket:true,commentary:true,commentarySource:true}});
+ if(rows.length!==last-first)throw fail(404,'Replay unavailable');
+ res.json({highlight:await recap(rows)});
 });
 app.post('/api/matches/:id/ask',rateLimit({windowMs:60000,limit:60,message:{error:'Too many questions'}}),async(req,res)=>{
  const {question}=parse(z.object({question:z.string().trim().min(1).max(300)}),req.body),m=await requireMatch(req.params.id);
