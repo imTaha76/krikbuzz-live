@@ -1,4 +1,4 @@
-# Krikbuzz Live · architecture and walkthrough
+# Krikbuzz Live Â· architecture and walkthrough
 
 ## Three-minute walkthrough
 
@@ -11,21 +11,21 @@
 
 ## Data and delivery
 
-```mermaid
-flowchart LR
-  A[React Arena] -->|Bearer REST| B[Express]
-  B --> P[(PostgreSQL)]
-  S[Simulator on primary] -->|Lock match and commit| P
-  S --> H[WebSocket hub]
-  H -->|Sequence and replay| A
-  H <-->|Optional pub/sub| R[Redis 7]
-  R <--> H2[Replica hub]
-  H2 --> F[Other fans]
-  P --> W[Commentary and recap worker]
-  W --> G[Gemini or local models]
-  W --> P
-  W --> H
-  S --> N[Web Push on wickets]
+```text
+React Arena -- REST + bearer token --> Express --> Neon PostgreSQL
+                                                      ^
+Primary simulator -- lock match and commit ball ------+
+    |
+    +--> WebSocket hub --> live balls and replay --> React Arena
+    |        |
+    |        +--> Redis 7 (optional) --> replica hub --> other fans
+    |
+    +--> Web Push on wickets
+
+Commentary and recap worker
+    1. Read committed deliveries from PostgreSQL.
+    2. Generate commentary or highlights with Gemini or local models.
+    3. Save the result and publish it through the WebSocket hub.
 ```
 
 PostgreSQL is authoritative. A ball and updated match state commit together. The socket registers before replay, buffers concurrent arrivals and drains through the high-water mark with sequence deduplication. A gap causes the client to reconnect from its last consecutive sequence. Redis provides fan-out across processes. History remains available without Redis.
@@ -36,5 +36,5 @@ At 100,000 fans the synchronized socket burst and per-viewer reads become expens
 
 ## Deployment and limits
 
-Node 22, Express, Prisma and PostgreSQL power the app. The repository Dockerfile runs the integration gate in an isolated Linux stage. Use /bin/sh start.sh on Render. Never put credentials into a build or the repository. Free hosting may sleep when idle. The always-live timer runs while the process is awake. Diagnostics counts open sockets on the responding process, including multiple tabs. One production process is configured. Real Redis verification uses two isolated backends.
+Node 22, Express, Prisma and PostgreSQL power the app. The repository Dockerfile runs the integration gate in an isolated Linux stage. Use /bin/sh start.sh on Render. Never put credentials into a build or the repository. Free hosting may sleep when idle. The simulator pauses after 45 seconds without viewers or match requests and resumes when a fan returns. Diagnostics counts open sockets on the responding process, including multiple tabs. One production process is configured. Real Redis verification uses two isolated backends.
 
