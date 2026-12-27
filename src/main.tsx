@@ -64,9 +64,9 @@ function App(){
  const refreshPredictions=()=>{if(auth)void api<{predictions:Prediction[]}>('/matches/demo/predictions',{},auth.token).then(x=>setPredictions(x.predictions)).catch(()=>{});};
  useEffect(()=>{refreshPredictions();if(!auth)setPredictions([])},[auth,match?.score.innings,match?.score.legalBalls?Math.floor(match.score.legalBalls/6):0]);
  useEffect(()=>{
- let stopped=false,timer:ReturnType<typeof setTimeout>,backoff=500;
+ let stopped=false,suspended=false,timer:ReturnType<typeof setTimeout>,hiddenTimer:ReturnType<typeof setTimeout>,backoff=500;
  function connect(){
- if(stopped)return;
+ if(stopped||suspended)return;
  setStatus(navigator.onLine?'Connecting':'Offline');
  let liveReady=false,replayed=0;const recoveredRows:Ball[]=[];const ws=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws?matchId=demo&since='+seq.current);socket.current=ws;
  ws.onmessage=({data})=>{
@@ -90,7 +90,14 @@ function App(){
  api<Snapshot>('/matches/demo/recent').then(s=>{if(stopped)return;seq.current=s.match.seq;setMatch(s.match);setBalls(s.balls);setSummaries(s.summaries);connect();}).catch(()=>{if(stopped)return;setError('Connection unavailable. Showing the last saved score if available.');connect();});
  refreshSide();
  const online=()=>{if(!stopped&&socket.current?.readyState!==WebSocket.OPEN){clearTimeout(timer);socket.current?.close();connect()}};
- const offline=()=>{setStatus('Offline');socket.current?.close()};window.addEventListener('online',online);window.addEventListener('offline',offline);return()=>{stopped=true;clearTimeout(timer);socket.current?.close();window.removeEventListener('online',online);window.removeEventListener('offline',offline)};
+ const visibility=()=>{
+  clearTimeout(hiddenTimer);
+  if(document.hidden){
+   hiddenTimer=setTimeout(()=>{if(document.hidden&&!stopped){suspended=true;clearTimeout(timer);socket.current?.close()}},60000);
+  }else if(suspended){suspended=false;online()}
+ };
+ document.addEventListener('visibilitychange',visibility);visibility();
+ const offline=()=>{setStatus('Offline');socket.current?.close()};window.addEventListener('online',online);window.addEventListener('offline',offline);return()=>{stopped=true;document.removeEventListener('visibilitychange',visibility);clearTimeout(hiddenTimer);clearTimeout(timer);socket.current?.close();window.removeEventListener('online',online);window.removeEventListener('offline',offline)};
  },[]);
  useEffect(()=>{if(match)writeCache(localStorage,CACHE,{match,balls:balls.slice(-30),summaries})},[match,balls,summaries]);
  const w=match?.predictionWindow;

@@ -61,7 +61,7 @@ export function Trends({innings,info}:{innings:number,info?:Insights}){
 }
 export function Diagnostics({status,seq,recovered,latency,test,source}:{status:string,seq:number,recovered:number|null,latency:number|null,test:()=>void,source:string}){
  const [m,set]=useState<Metrics>();
- useEffect(()=>{const ctrl=new AbortController();const read=()=>fetch('/api/diagnostics',{signal:ctrl.signal}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(set).catch(()=>set(undefined));read();const id=setInterval(read,4000);return()=>{clearInterval(id);ctrl.abort()}},[]);
+ useEffect(()=>{const ctrl=new AbortController();const read=()=>!document.hidden&&fetch('/api/diagnostics',{signal:ctrl.signal}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(set).catch(()=>set(undefined));read();const id=setInterval(read,4000);return()=>{clearInterval(id);ctrl.abort()}},[]);
  return <main className="diagnostics"><a href="/">← Live Arena</a><h1>Match diagnostics</h1><p>Demo match · current server instance</p>
  <dl>{Object.entries({'WebSocket':status,'Last sequence':seq,'Live delivery':latency===null?'Sampling…':latency+' ms estimated','Socket connections':m?.connections,'Database':m?.database,'Redis':m?.redis,'Simulator':m?.simulator,'Commentary queue':m?.queue,'AI provider':m?.provider,'Latest commentary':source,'Moderation check':m?.probe}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value??'Unavailable'}</dd></div>)}</dl>
  <section className="card"><h2>Replay test</h2><p>Pause this socket for eight seconds. The server keeps playing. On reconnect, check how many consecutive balls arrived before the live feed resumed.</p>
