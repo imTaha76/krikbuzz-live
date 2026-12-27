@@ -1,4 +1,4 @@
-const CACHE='krikbuzz-shell-v7';
+const CACHE='krikbuzz-shell-v8';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const c=await caches.open(CACHE);
  await c.addAll(['/','/icon.svg','/manifest.webmanifest','/icon-192.png','/icon-512.png']);
