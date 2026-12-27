@@ -18,7 +18,7 @@ import {existsSync} from 'node:fs';
 import {TEAMS,newInnings,advance,predictionWindow,bucketOf,pointsFor,ballEvent} from './engine.js';
 import {recap,commentary,commentaryOptions,moderate,groundedAnswer,inningsSummary,aiEnabled} from './ai.js';
 
-const db=new PrismaClient(), secret=process.env.JWT_SECRET;
+const db=new PrismaClient({transactionOptions:{maxWait:10000,timeout:12000}}), secret=process.env.JWT_SECRET;
 if(!secret||secret.length<32)throw Error('JWT_SECRET must have at least 32 characters');
 const interval=Math.min(3000,Math.max(500,Number(process.env.BALL_INTERVAL_MS)||2500));
 const app=express(), server=createServer(app), wss=new WebSocketServer({noServer:true,maxPayload:4096});
@@ -57,6 +57,22 @@ const dummyHash=await bcrypt.hash(crypto.randomUUID(),12);
 const requireMatch=async(id)=>{const m=await db.match.findUnique({where:{id}});if(!m)throw fail(404,'Match not found');return m;};
 const sinceParam=x=>{if(x!=null&&(typeof x!=='string'||!/^\d{1,10}$/.test(x)))throw fail(400,'Invalid since sequence');const n=Number(x??0);if(!Number.isSafeInteger(n)||n<0||n>2147483647)throw fail(400,'Invalid since sequence');return n;};
 const matchView=m=>({id:m.id,title:'India vs Australia',status:'live',format:'T20',venue:'Krikbuzz Arena • Demo simulation',teams:TEAMS.map(({code,name})=>({code,name})),seq:m.seq,score:m.state,predictionWindow:predictionWindow(m.state),interval,aiEnabled});
+// Only demand for the match wakes the simulator. Health probes do not.
+const grace=Math.max(12000,Number(process.env.SIMULATOR_IDLE_MS)||45000);
+let activeUntil=0,announced=0;
+const wanted=()=>process.env.SIMULATOR_ALWAYS_ON==='1'||Date.now()<activeUntil;
+function attendance(remote=false){
+ const now=Date.now();
+ activeUntil=now+grace;
+ if(!remote){
+
+  if(pub?.isReady&&now-announced>=4000){
+   announced=now;
+   pub.publish('krikbuzz:events',JSON.stringify({origin:instance,id:'demo',event:{type:'attendance'}})).catch(()=>{});
+  }
+ }
+}
+app.use('/api/matches',(req,res,next)=>{if(req.path==='/'||req.path==='/demo'||req.path.startsWith('/demo/'))attendance();next()});
 app.get('/api/matches',async(_,res)=>res.json({matches:(await db.match.findMany()).map(matchView)}));
 app.get('/api/matches/:id',async(req,res)=>res.json(matchView(await requireMatch(req.params.id))));
 app.get('/api/matches/:id/balls',async(req,res)=>{
@@ -98,7 +114,7 @@ async function pump(id){
  for(const [ws,p] of peers){if(p.id!==id)continue;if(p.replaying){if(p.buffer.length<500)p.buffer.push(event);else ws.close(1013,'Replay buffer exceeded');}else if(b.seq>p.last){safeSend(ws,wire);p.last=b.seq;}}}
  }while(found.length===500);}while(hub.again);}catch(e){console.error('Replay pump',e.message);}finally{hub.running=false;}
 }
-async function dispatch(id,event){if(event.type==='tick')await pump(id);else broadcast(id,event);}
+async function dispatch(id,event){if(event.type==='attendance'){attendance(true);return}if(event.type==='tick')await pump(id);else broadcast(id,event);}
 async function publish(id,event){
  await dispatch(id,event);
  if(pub?.isReady)pub.publish('krikbuzz:events',JSON.stringify({origin:instance,id,event})).catch(e=>console.error('Redis publish',e.message));
@@ -117,8 +133,9 @@ server.on('upgrade',(req,socket,head)=>{
  catch{socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');socket.destroy();}
 });
 async function attach(ws,id,since){
+ if(id==='demo')attendance();
  const p={id,last:since,replaying:true,buffer:[],alive:true};peers.set(ws,p);
- ws.on('close',()=>peers.delete(ws));ws.on('error',()=>ws.terminate());ws.on('pong',()=>p.alive=true);
+ ws.on('close',()=>{peers.delete(ws);if(id==='demo')attendance()});ws.on('error',()=>ws.terminate());ws.on('pong',()=>p.alive=true);
  try{
  const m=await requireMatch(id);if(since>m.seq){ws.close(1008,'Sequence ahead of match');return;}
  let cursor=since;
@@ -138,7 +155,7 @@ async function attach(ws,id,since){
  }catch(e){ws.close(1011,'Replay unavailable');}
 }
 const heartbeat=setInterval(()=>{for(const [ws,p] of peers){if(!p.alive)ws.terminate();else{p.alive=false;ws.ping();}}},20000);
-const repair=setInterval(()=>{if(peers.size)for(const id of hubs.keys())void pump(id);},process.env.REDIS_URL?750:3000);
+const repair=setInterval(()=>{if(peers.size)attendance();if(peers.size)for(const id of hubs.keys())void pump(id);},process.env.REDIS_URL?750:3000);
 
 const predictionSchema=z.object({innings:z.number().int().positive(),over:z.number().int().min(1).max(20),bucket:z.enum(['0-5','6-10','11+'])});
 const lockMatch=async(tx,id)=>{await tx.$queryRaw`SELECT id FROM "Match" WHERE id = ${id} FOR UPDATE`;const m=await tx.match.findUnique({where:{id}});if(!m)throw fail(404,'Match not found');return m;};
@@ -223,6 +240,7 @@ async function wicketPush(ball){
  }
  console.info('Wicket push accepted',ball.seq,accepted);
 }
+let due=0;
 async function simulate(id,manual=false){
  const outcome=await db.$transaction(async tx=>{
  const m=await lockMatch(tx,id);
@@ -235,7 +253,8 @@ async function simulate(id,manual=false){
  if(state.ended)await tx.prediction.deleteMany({where:{matchId:id,innings:state.innings,over:{gt:delivery.over},points:null}});
  return {b,settled};
  });
- if(!outcome)return null;
+ if(!outcome){due=Date.now()+250;return null;}
+ due=Date.now()+interval-75;aiDue=true;
  if(outcome.b.score.ended)summaryDue=true;
  await publish(id,{type:'tick'});
  if(outcome.settled){void leaderboard(id).then(board=>publish(id,{type:'leaderboard',leaderboard:board})).catch(console.error);}
@@ -244,29 +263,29 @@ async function simulate(id,manual=false){
 }
 app.post('/api/matches/:id/simulate',auth,admin,async(req,res)=>res.json({ball:await simulate(req.params.id,true)}));
 
-let working=false,summaryDue=true,summaryCheck=0;
+let working=false,aiDue=true,summaryDue=true,summaryCheck=0;
 async function aiWork(){
- if(working)return;working=true;
+ if(working||!wanted()||(!aiDue&&!summaryDue&&Date.now()<summaryCheck))return;working=true;aiDue=false;
  try{
- const pending=await db.ball.findMany({where:{commentary:null},orderBy:{createdAt:'asc'},take:12});
+ const pending=await db.ball.findMany({where:{commentary:null},orderBy:{createdAt:'asc'},take:12,select:{matchId:true,seq:true,innings:true,over:true,ball:true,batter:true,bowler:true,isLegal:true,isWicket:true,batRuns:true,runs:true,extra:true}});if(pending.length===12)aiDue=true;
  await Promise.all(pending.map(async b=>{
  const result=await commentary(b);
  const updated=await db.ball.updateMany({where:{matchId:b.matchId,seq:b.seq,commentary:null},data:{commentary:result.text,commentarySource:result.source}});
  if(updated.count)await publish(b.matchId,{type:'commentary',seq:b.seq,commentary:result.text,source:result.source});
  }));
  // Summaries are a separately recoverable job, so a crash after commentary cannot lose them.
- if(!summaryDue&&Date.now()<summaryCheck)return;summaryDue=false;summaryCheck=Date.now()+15000;
+ if(!summaryDue&&Date.now()<summaryCheck)return;summaryDue=false;summaryCheck=Date.now()+120000;
  const completed=await db.$queryRaw`SELECT b."matchId",b.innings,b.score FROM "Ball" b WHERE b.score->>'ended'='true' AND NOT EXISTS (SELECT 1 FROM "Summary" s WHERE s."matchId"=b."matchId" AND s.innings=b.innings) ORDER BY b.seq LIMIT 4`;
  if(completed.length===4)summaryDue=true;
  await Promise.all(completed.map(async b=>{const summary=await inningsSummary(b.score);const r=await db.summary.createMany({data:[{matchId:b.matchId,innings:b.innings,...summary}],skipDuplicates:true});if(r.count)await publish(b.matchId,{type:'summary',innings:b.innings,...summary});}));
- }catch(e){console.error('AI worker',e.message);}finally{working=false;}
+ }catch(e){aiDue=true;console.error('AI worker',e.message);}finally{working=false;}
 }
-monitor(app,db,peers,()=>!pub?'Single instance':pub.isReady&&sub?.isReady?'Connected':'Reconnecting',interval);
+monitor(app,db,peers,()=>!pub?'Single instance':pub.isReady&&sub?.isReady?'Connected':'Reconnecting',interval,wanted);
 app.use('/api',(_,res)=>res.status(404).json({error:'Unknown endpoint'}));
 if(existsSync(resolve('dist/index.html'))){app.use(express.static(resolve('dist')));app.get(/.*/,(_,res)=>res.sendFile(resolve('dist/index.html')));}
 app.use((err,req,res,next)=>{if(res.headersSent)return next(err);const status=err.code==='P2002'?409:err.status||500;if(status===500)console.error(err);res.status(status).json({error:status===500?'Internal server error':err.code==='P2002'?'Already exists':err.message});});
 
-const cleanup=setInterval(()=>void db.chatAttempt.deleteMany({where:{createdAt:{lt:new Date(Date.now()-3600000)}}}).catch(()=>{}),3600000);cleanup.unref();
+const cleanup=setInterval(()=>wanted()&&void db.chatAttempt.deleteMany({where:{createdAt:{lt:new Date(Date.now()-3600000)}}}).catch(()=>{}),3600000);cleanup.unref();
 await db.match.upsert({where:{id:'demo'},create:{id:'demo',state:newInnings()},update:{}});
 if(process.env.ADMIN_EMAIL&&process.env.ADMIN_PASSWORD){
  const email=process.env.ADMIN_EMAIL.toLowerCase();if(process.env.ADMIN_PASSWORD.length<12||Buffer.byteLength(process.env.ADMIN_PASSWORD)>72)throw Error('Admin password must be at least 12 characters');
@@ -276,8 +295,8 @@ if(process.env.ADMIN_EMAIL&&process.env.ADMIN_PASSWORD){
 for(const m of await db.match.findMany())hubs.set(m.id,{cursor:m.seq,running:false,again:false});
 let ticking=false;
 console.info('Worker roles',JSON.stringify({port:process.env.PORT,simulator:process.env.SIMULATOR_DISABLED!=='1',ai:process.env.AI_WORKER_DISABLED!=='1'}));
-const tick=async()=>{if(ticking)return;ticking=true;try{await simulate('demo');}catch(e){console.error('Simulator',e.message);}finally{ticking=false;}};
-const timer=process.env.SIMULATOR_DISABLED==='1'?null:setInterval(tick,Math.min(interval,500));
+const tick=async()=>{if(ticking||!wanted()||Date.now()<due)return;ticking=true;try{await simulate('demo');}catch(e){console.error('Simulator',e.message);}finally{ticking=false;}};
+const timer=process.env.SIMULATOR_DISABLED==='1'?null:setInterval(tick,100);
 const aiTimer=process.env.AI_WORKER_DISABLED==='1'?null:setInterval(aiWork,700);
 server.listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Krikbuzz Live ready on '+(process.env.PORT||3000)+'; Gemini '+(aiEnabled?'enabled':'fallback')));
 async function stop(){clearInterval(timer);clearInterval(aiTimer);clearInterval(heartbeat);clearInterval(repair);for(const ws of peers.keys())ws.terminate();server.close();await Promise.allSettled([pub?.quit(),sub?.quit(),db.$disconnect()]);process.exit(0);}

@@ -2,7 +2,7 @@ import {forecast,stands} from './engine.js';
 import {capacity,aiEnabled} from './provider.js';
 import {moderate,providerVerdict} from './ai.js';
 
-export function monitor(app,db,peers,redisState,interval){
+export function monitor(app,db,peers,redisState,interval,wanted){
  let probe='Local only';
  if(aiEnabled&&process.env.AI_WORKER_DISABLED!=='1'){
   probe='Checking';
@@ -30,7 +30,7 @@ export function monitor(app,db,peers,redisState,interval){
   const [match,queue]=await Promise.all([db.match.findUniqueOrThrow({where:{id:'demo'},select:{lastDelivery:true,seq:true}}),db.ball.count({where:{matchId:'demo',commentary:null}})]);
   const state=capacity(),age=match.lastDelivery?Date.now()-match.lastDelivery.getTime():null;
   return {database:'Connected',redis:redisState(),seq:match.seq,queue,connections:peers.size,interval,probe,
-   simulator:age===null?'Waiting':age>interval*3?'Delayed':'Running',provider:state.configured?'Gemini · '+state.reason:'Local models'};
+   simulator:!wanted()?'Paused · no audience':age===null?'Waiting':age>interval*3?'Delayed':'Running',provider:state.configured?'Gemini · '+state.reason:'Local models'};
  });
  cached('/api/matches/demo/trends',1200,async()=>{
   const m=await db.match.findUniqueOrThrow({where:{id:'demo'}});
