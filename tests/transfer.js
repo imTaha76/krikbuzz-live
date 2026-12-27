@@ -28,6 +28,11 @@ try{
  }
  await db.match.create({data:{id:'demo',state,seq:505}});
  await db.ball.createMany({data:deliveries});
+ const total=process.env.LARGE_COPY==='1'?55005:505;
+ if(total>505){
+  await db.$executeRawUnsafe('INSERT INTO "Ball" SELECT (jsonb_populate_record(b,jsonb_build_object(\'seq\',n))).* FROM "Ball" b CROSS JOIN generate_series(506,55005) n WHERE b.seq=505');
+  await db.match.update({where:{id:'demo'},data:{seq:total}});
+ }
  const {id:userId}=await db.user.create({data:{name:'Test',email:'copy@example.test',passwordHash:'placeholder'}});
  const pair={matchId:'demo',userId};
  await db.chat.create({data:{...pair,text:'Testing'}});
@@ -37,7 +42,7 @@ try{
  await db.summary.create({data:{matchId:'demo',innings:1,highlights:['a','b','c'],source:'test'}});
  await assert.rejects(transfer(target,source),/Target not empty/);
  const counts=await transfer(source,target);
- assert.equal(counts.Ball,505);assert.equal(Object.keys(counts).length,8);
+ assert.equal(counts.Ball,total);assert.equal(Object.keys(counts).length,8);
  assert.deepEqual(await db.match.findMany(),await dst.match.findMany());
  assert.equal(await transfer(url('missing'),target),'already verified');
  console.log('COPY PASS',JSON.stringify(counts),'nonempty target refused and restart independent of source');
