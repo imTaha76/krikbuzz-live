@@ -26,17 +26,18 @@ export async function transfer(from,to){
     if(match.seq!==await src.ball.count({where:{matchId:'demo'}}))throw Error('Incomplete sequence');
     const counts={};
     for(const model of models){
-     const key=model[0].toLowerCase()+model.slice(1);
-     const orderBy=model==='Ball'?[{matchId:'asc'},{seq:'asc'}]:model==='Summary'?[{matchId:'asc'},{innings:'asc'}]:model==='Subscription'?{endpoint:'asc'}:{id:'asc'};
-     let cursor;
+
+     // Serialize in PostgreSQL. Keep only one bounded text page in Node.
+     const order=model==='Ball'?'"matchId","seq"':model==='Summary'?'"matchId","innings"':model==='Subscription'?'"endpoint"':'"id"';
+     let offset=0;
      for(;;){
-      const page=await src[key].findMany({take:500,orderBy,...(cursor?{cursor,skip:1}:{})});
-      if(!page.length)break;
-      await dst[key].createMany({data:page});
-      if(page.length<500)break;
-      const {matchId,seq,innings,endpoint,id}=page.at(-1);
-      cursor=model==='Ball'?{matchId_seq:{matchId,seq}}:model==='Summary'?{matchId_innings:{matchId,innings}}:model==='Subscription'?{endpoint}:{id};
+      const [page]=await src.$queryRawUnsafe('SELECT count(*)::int AS n,json_agg(t)::text AS data FROM (SELECT * FROM "'+model+'" ORDER BY '+order+' LIMIT 200 OFFSET $1) t',offset);
+      if(!page.n)break;
+      await dst.$executeRawUnsafe('INSERT INTO "'+model+'" SELECT * FROM json_populate_recordset(NULL::"'+model+'",$1::json)',page.data);
+      offset+=page.n;
+      if(page.n<200)break;
      }
+     console.info('Copied',model,offset,'RSS MiB',Math.round(process.memoryUsage().rss/1048576));
      const a=await signature(src,model),b=await signature(dst,model);
      if(a.n!==b.n||a.digest!==b.digest)throw Error('Verification mismatch');
      counts[model]=a.n;
