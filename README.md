@@ -89,3 +89,13 @@ For push use a stable VAPID key pair and contact subject in server settings. Sig
 
 
 
+
+## Free-tier operation and database cutover
+
+On-demand simulation is the default. A match request or open match socket keeps play active. After 45 seconds without viewers or match requests the worker stops generating deliveries and polling PostgreSQL. Closing a hidden Arena socket after one minute reduces idle activity. Redis forwards audience presence from replicas. Return to resume from the stored sequence. Offline and background notifications require an active match. The health endpoint never wakes the simulator. SIMULATOR_ALWAYS_ON=1 restores continuous play on infrastructure with sufficient capacity.
+
+Use a separate empty Neon Free database and the direct TLS URL. Do not paste credentials into the repository or logs. The Render start command must be /bin/sh start.sh. With the original DATABASE_URL still set, deploy MIGRATION_PAUSE=1 alone and wait for the old service to drain. Confirm /api/health returns maintenance true. During this brief window fans see a maintenance response. Then set NEON_DATABASE_URL in Render secrets, leaving the pause flag in place. The launcher migrates the target schema and copies all eight application tables from a read-only consistent snapshot into one transaction. It checks row counts and per-table digests before committing. A completed marker prevents reimport. A failed initial copy leaves the source intact. Restore the original configuration before accepting writes if the cutover fails.
+
+After verification, replace DATABASE_URL with the same Neon URL and remove both temporary variables in one deploy. Keep the original database as a fallback until satisfied. Do not roll back to a stale copy after accepting new writes without reconciling the changes. Run node tests/transfer.js for an isolated transfer rehearsal on a developer workstation. Never use production URLs for local tests.
+
+Neon Free has finite compute, transfer and storage. Check usage on the provider dashboard. Render Free can sleep and take time to wake. There is no uptime guarantee.
